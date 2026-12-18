@@ -4,11 +4,17 @@ idf_component_register(
         "hal/display.cpp"
         "hal/buttons.cpp"
         "hal/rgb_led.cpp"
+        "ble/peer_model.cpp"
+        "ble/ble_inspector.cpp"
     INCLUDE_DIRS
         "."
         "boards"
         "hal"
+        "ble"
     REQUIRES
         driver
         esp_timer
+        bt
+        nvs_flash
+        mbedtls
 )
