@@ -47,6 +47,7 @@ public:
     // Text & UI Icons (5x7 base font, integer scale >= 1)
     void draw_char(int x, int y, char c, uint16_t fg, uint16_t bg, int scale = 1, bool transparent_bg = true);
     void draw_text(int x, int y, const char* text, uint16_t fg, int scale = 1);
+    void draw_text_clipped(int x, int y, int clip_x0, int clip_x1, const char* text, uint16_t fg);
     void draw_text_centered(int cx, int y, const char* text, uint16_t fg, int scale = 1);
     void draw_icon(int x, int y, Icon icon, uint16_t fg, int scale = 1);
 

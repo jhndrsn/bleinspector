@@ -6,11 +6,14 @@ idf_component_register(
         "hal/rgb_led.cpp"
         "ble/peer_model.cpp"
         "ble/ble_inspector.cpp"
+        "ui/qrcodegen.c"
+        "ui/explorer_ui.cpp"
     INCLUDE_DIRS
         "."
         "boards"
         "hal"
         "ble"
+        "ui"
     REQUIRES
         driver
         esp_timer

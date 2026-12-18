@@ -301,18 +301,6 @@ void BleInspector::start_new_capture() {
     }
 
     xSemaphoreTake(mutex_, portMAX_DELAY);
-    // Remember just-captured peer in RAM so its HID auto-reconnect doesn't trigger a nuisance popup
-    if (ready_snap_.valid) {
-        ignore_active_ = true;
-        ignore_has_irk_ = ready_snap_.smp.irk_present;
-        if (ignore_has_irk_) {
-            std::memcpy(ignored_irk_, ready_snap_.smp.irk, 16);
-        }
-        ignored_id_addr_ = ready_snap_.smp.id_addr;
-        ignored_peer_label_ = ready_snap_.device_name.empty()
-                                  ? ready_snap_.smp.id_addr.to_mac_string()
-                                  : ready_snap_.device_name;
-    }
     ready_snap_.clear();
     working_snap_.clear();
     passkey_.clear();
@@ -322,39 +310,6 @@ void BleInspector::start_new_capture() {
 
     ble_store_clear();
     start_advertising();
-}
-
-void BleInspector::clear_ignore_filter() {
-    xSemaphoreTake(mutex_, portMAX_DELAY);
-    ignore_active_ = false;
-    ignore_has_irk_ = false;
-    std::memset(ignored_irk_, 0, sizeof(ignored_irk_));
-    ignored_peer_label_.clear();
-    state_seq_++;
-    xSemaphoreGive(mutex_);
-    ESP_LOGI(TAG, "Cleared auto-reconnect ignore filter (allowing all peers)");
-}
-
-bool BleInspector::is_ignored_peer(const PeerAddress& ota_addr, const PeerAddress& id_addr) const {
-    xSemaphoreTake(mutex_, portMAX_DELAY);
-    const bool active = ignore_active_;
-    const bool has_irk = ignore_has_irk_;
-    uint8_t irk_copy[16];
-    std::memcpy(irk_copy, ignored_irk_, 16);
-    const PeerAddress id_copy = ignored_id_addr_;
-    xSemaphoreGive(mutex_);
-
-    if (!active) return false;
-    if (std::memcmp(id_addr.val, id_copy.val, 6) == 0 && id_addr.type == id_copy.type) {
-        return true;
-    }
-    if (std::memcmp(ota_addr.val, id_copy.val, 6) == 0 && ota_addr.type == id_copy.type) {
-        return true;
-    }
-    if (has_irk && verify_irk_against_rpa(irk_copy, ota_addr)) {
-        return true;
-    }
-    return false;
 }
 
 // ============================================================================
@@ -374,7 +329,6 @@ UiStatus BleInspector::get_ui_status() const {
     out.passkey = passkey_;
     out.status_detail = status_detail_;
     out.local_mac = local_mac_;
-    out.ignored_peer = ignore_active_ ? ignored_peer_label_ : std::string();
     out.state_seq = state_seq_;
     xSemaphoreGive(mutex_);
     return out;
@@ -404,21 +358,6 @@ int BleInspector::handle_gap_event(struct ble_gap_event* ev) {
                 ESP_LOGW(TAG, "Connect failed: status=%d", ev->connect.status);
                 start_advertising();
                 return 0;
-            }
-
-            // Check if this is an unwanted HID auto-reconnect from the just-captured peer.
-            // Drop immediately BEFORE initiating security so the peer never shows a pairing popup!
-            struct ble_gap_conn_desc d = {};
-            if (ble_gap_conn_find(ev->connect.conn_handle, &d) == 0) {
-                PeerAddress ota{}, id{};
-                copy_ble_addr(d.peer_ota_addr, ota);
-                copy_ble_addr(d.peer_id_addr, id);
-                if (is_ignored_peer(ota, id)) {
-                    ESP_LOGI(TAG, "Ignoring auto-reconnect from previous peer (OTA=%s)",
-                             ota.to_mac_string().c_str());
-                    ble_gap_terminate(ev->connect.conn_handle, BLE_ERR_REM_USER_CONN_TERM);
-                    return 0;
-                }
             }
 
             conn_handle_ = ev->connect.conn_handle;
@@ -875,12 +814,8 @@ void BleInspector::finalize_capture(bool terminate_link) {
                                             : 0;
     working_snap_.valid = true;
 
-    // Publish snapshot to UI and clear any prior ignore filter
+    // Publish snapshot to UI
     xSemaphoreTake(mutex_, portMAX_DELAY);
-    ignore_active_ = false;
-    ignore_has_irk_ = false;
-    std::memset(ignored_irk_, 0, sizeof(ignored_irk_));
-    ignored_peer_label_.clear();
     ready_snap_ = working_snap_;
     set_state_locked(InspectorState::CAPTURED,
                      ready_snap_.device_name.empty() ? ready_snap_.smp.id_addr.to_mac_string()

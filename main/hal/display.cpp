@@ -273,6 +273,30 @@ void Display::draw_text(int x, int y, const char* text, uint16_t fg, int scale) 
     }
 }
 
+void Display::draw_text_clipped(int x, int y, int clip_x0, int clip_x1, const char* text, uint16_t fg) {
+    if (!text || clip_x0 >= clip_x1) return;
+    int cx = x;
+    while (*text) {
+        uint8_t uc = static_cast<uint8_t>(*text++);
+        if (uc < 0x20 || uc > 0x7E) uc = '?';
+        if (cx + 5 > clip_x0 && cx < clip_x1) {
+            const uint8_t* glyph = kFont5x7[uc - 0x20];
+            for (int col = 0; col < 5; ++col) {
+                const int px = cx + col;
+                if (px < clip_x0 || px >= clip_x1) continue;
+                const uint8_t bits = glyph[col];
+                for (int row = 0; row < 7; ++row) {
+                    if (bits & (1U << row)) {
+                        set_pixel(px, y + row, fg);
+                    }
+                }
+            }
+        }
+        cx += 6;
+        if (cx >= clip_x1) break;
+    }
+}
+
 void Display::draw_text_centered(int cx, int y, const char* text, uint16_t fg, int scale) {
     if (!text) return;
     const int len = static_cast<int>(std::strlen(text));
