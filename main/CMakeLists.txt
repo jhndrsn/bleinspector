@@ -1,0 +1,14 @@
+idf_component_register(
+    SRCS
+        "main.cpp"
+        "hal/display.cpp"
+        "hal/buttons.cpp"
+        "hal/rgb_led.cpp"
+    INCLUDE_DIRS
+        "."
+        "boards"
+        "hal"
+    REQUIRES
+        driver
+        esp_timer
+)

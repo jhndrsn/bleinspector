@@ -1,0 +1,20 @@
+menu "BLEInspector Hardware Configuration"
+
+    choice BLEINSPECTOR_BOARD
+        prompt "Target Board"
+        default BLEINSPECTOR_BOARD_LOLIN_S3_MINI_PRO_V1_1
+        help
+            Select the target PCB / display revision.
+            Check the silkscreen on the back of the LOLIN S3 Mini Pro ("v1.0.0" vs "v1.1.0").
+
+        config BLEINSPECTOR_BOARD_LOLIN_S3_MINI_PRO_V1_1
+            bool "LOLIN S3 Mini Pro v1.1.0 (GC9107 130x129)"
+
+        config BLEINSPECTOR_BOARD_LOLIN_S3_MINI_PRO_V1_0
+            bool "LOLIN S3 Mini Pro v1.0.0 (ST7789 128x128)"
+
+        config BLEINSPECTOR_BOARD_CUSTOM_V1
+            bool "Custom PCB v1 (template)"
+    endchoice
+
+endmenu

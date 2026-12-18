@@ -1,0 +1,24 @@
+# ESP-IDF build outputs and generated config
+build/
+sdkconfig
+sdkconfig.old
+managed_components/
+dependencies.lock
+
+# Downloaded lookup table raw caches (IEEE OUI CSV, BT SIG YAML)
+tools/.cache/
+tools/*.csv
+tools/*.yaml
+tools/*.yml
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# macOS / Editor
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~
